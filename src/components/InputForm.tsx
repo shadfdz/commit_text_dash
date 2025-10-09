@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { getNextSunday } from '../utils/messageToDates';
 import { rateLimiter } from '../utils/rateLimiter';
+import { analytics } from '../utils/analytics';
 
 interface InputFormProps {
   onGenerate: (message: string, startDate: string) => void;
@@ -17,12 +18,24 @@ export const InputForm: React.FC<InputFormProps> = ({ onGenerate }) => {
     
     if (!message.trim()) return;
     
+    // Track form interaction
+    analytics.trackEvent('form_submit_attempt', {
+      messageLength: message.length,
+      startDate
+    });
+    
     // Check rate limiting
     const userKey = 'user'; // In a real app, you'd use user ID or IP
     if (!rateLimiter.isAllowed(userKey)) {
       setIsRateLimited(true);
       const timeLeft = rateLimiter.getRemainingTime(userKey);
       setRemainingTime(timeLeft);
+      
+      // Track rate limiting
+      analytics.trackEvent('rate_limit_hit', {
+        remainingTime: timeLeft,
+        messageLength: message.length
+      });
       
       // Show error for 3 seconds
       setTimeout(() => setIsRateLimited(false), 3000);
